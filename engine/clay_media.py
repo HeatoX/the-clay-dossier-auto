@@ -106,10 +106,10 @@ def _generate_raw_candidate(full_prompt: str, out_jpg: Path, width: int, height:
                 width=w_gen,
                 height=h_gen,
                 guidance_scale=3.8,
-                num_inference_steps=24,
+                num_inference_steps=16,
                 api_name="/infer",
             ),
-            max_attempts=6,
+            max_attempts=24,
             on_rotate=lambda m: logger.info("FLUX.1-dev %s", m),
         )
         raw = _extract_result_path(res)
@@ -131,7 +131,7 @@ def _generate_raw_candidate(full_prompt: str, out_jpg: Path, width: int, height:
                 num_inference_steps=4,
                 api_name="/infer",
             ),
-            max_attempts=8,
+            max_attempts=24,
             on_rotate=lambda m: logger.info("FLUX.1-schnell %s", m),
         )
         raw = _extract_result_path(res)
@@ -594,7 +594,7 @@ def animate_clay_wan22(
             res, tok_lbl = hf_pool_local.run_zerogpu(
                 sp_id,
                 _call,
-                max_attempts=6,
+                max_attempts=12,
                 on_rotate=lambda m, _sp=sp_id: logger.info("%s %s", _sp.split("/")[-1], m),
             )
             raw = _extract_result_path(res)

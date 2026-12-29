@@ -57,24 +57,27 @@ def _send_telegram(message_html: str) -> bool:
     if not bot_tok or not chat_id:
         logger.info("Telegram secrets not set; skipping alert.")
         return False
-    try:
-        r = requests.post(
-            f"https://api.telegram.org/bot{bot_tok}/sendMessage",
-            json={
-                "chat_id": chat_id,
-                "text": message_html,
-                "parse_mode": "HTML",
-                "disable_web_page_preview": False,
-            },
-            timeout=15,
-        )
-        ok = r.status_code == 200
-        if not ok:
-            logger.warning("Telegram API returned HTTP %d", r.status_code)
-        return ok
-    except Exception as exc:
-        logger.warning("Telegram alert error: %s", exc)
-        return False
+    for att, wait_s in enumerate((0, 3, 6), start=1):
+        if wait_s:
+            time.sleep(wait_s)
+        try:
+            r = requests.post(
+                f"https://api.telegram.org/bot{bot_tok}/sendMessage",
+                json={
+                    "chat_id": chat_id,
+                    "text": message_html,
+                    "parse_mode": "HTML",
+                    "disable_web_page_preview": False,
+                },
+                headers={"Connection": "close"},
+                timeout=(15, 30),
+            )
+            if r.status_code == 200:
+                return True
+            logger.warning("Telegram API intento %d/3 returned HTTP %d", att, r.status_code)
+        except Exception as exc:
+            logger.warning("Telegram alert intento %d/3 error: %s", att, exc)
+    return False
 
 
 def _compute_publish_at_iso(mode: str, now_utc: Optional[datetime.datetime] = None) -> Optional[str]:

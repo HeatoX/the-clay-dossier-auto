@@ -279,10 +279,10 @@ def generate_kontext_keyframe(
                     seed=use_seed,
                     randomize_seed=False,
                     guidance_scale=2.5,
-                    steps=24,
+                    steps=18,
                     api_name="/infer",
                 ),
-                max_attempts=6,
+                max_attempts=24,
                 on_rotate=lambda m: logger.info("Kontext %s", m),
             )
             raw = _extract_path(res)
