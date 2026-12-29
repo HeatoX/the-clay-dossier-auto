@@ -77,6 +77,18 @@ def _send_telegram(message_html: str) -> bool:
         return False
 
 
+def _compute_publish_at_iso(mode: str, now_utc: Optional[datetime.datetime] = None) -> Optional[str]:
+    """Return YouTube ISO publishAt for US/UK peak hours (17:00 UTC Shorts = 1 PM VET, 21:00 UTC Longs = 5 PM VET)."""
+    now = now_utc or datetime.datetime.now(datetime.timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=datetime.timezone.utc)
+    target_h = 17 if mode == "short" else 21
+    target = now.replace(hour=target_h, minute=0, second=0, microsecond=0)
+    if target >= now + datetime.timedelta(minutes=15):
+        return target.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return None
+
+
 def _upload_to_youtube(
     video_path: Path,
     title: str,
@@ -85,6 +97,7 @@ def _upload_to_youtube(
     thumbnail_path: Optional[Path] = None,
     privacy: str = "public",
     is_short: bool = False,
+    publish_at_iso: Optional[str] = None,
 ) -> str:
     if not TOKEN_FILE.is_file() or TOKEN_FILE.stat().st_size < 20:
         logger.warning("Missing %s — video produced locally, skipping YouTube upload.", TOKEN_FILE)
@@ -101,6 +114,16 @@ def _upload_to_youtube(
         TOKEN_FILE.write_text(creds.to_json(), encoding="utf-8")
 
     yt = build("youtube", "v3", credentials=creds)
+    status_body: Dict[str, Any] = {
+        "privacyStatus": privacy,
+        "selfDeclaredMadeForKids": False,
+    }
+    if publish_at_iso and privacy == "public":
+        # YouTube Data API v3 requires privacyStatus='private' when setting publishAt
+        status_body["privacyStatus"] = "private"
+        status_body["publishAt"] = publish_at_iso
+        logger.info("Scheduled peak-hour YouTube premiere: %s", publish_at_iso)
+
     body = {
         "snippet": {
             "title": title[:99],
@@ -110,10 +133,7 @@ def _upload_to_youtube(
             "defaultLanguage": "en",
             "defaultAudioLanguage": "en",
         },
-        "status": {
-            "privacyStatus": privacy,
-            "selfDeclaredMadeForKids": False,
-        },
+        "status": status_body,
     }
     media = MediaFileUpload(str(video_path), chunksize=8 * 1024 * 1024, resumable=True, mimetype="video/mp4")
     req = yt.videos().insert(part="snippet,status", body=body, media_body=media)
@@ -143,6 +163,7 @@ def main() -> None:
     parser.add_argument("--title", type=str, default="")
     parser.add_argument("--upload-youtube", action="store_true")
     parser.add_argument("--privacy", choices=["public", "unlisted", "private"], default=os.getenv("YOUTUBE_PRIVACY", "public"))
+    parser.add_argument("--publish-now", action="store_true", help="Skip peak-hour publishAt scheduling")
     parser.add_argument("--test-telegram", action="store_true")
     args = parser.parse_args()
 
@@ -203,10 +224,14 @@ def main() -> None:
             tags = list(story.get("tags") or []) + ["The Clay Dossier", "Documentary", "True Stories", "Stop Motion", "Claymation", pillar]
 
         yt_url = ""
+        publish_at_iso: Optional[str] = None
         if args.upload_youtube:
+            if not args.publish_now and args.privacy == "public":
+                publish_at_iso = _compute_publish_at_iso(mode)
             yt_url = _upload_to_youtube(
                 video_file, yt_title, yt_desc, tags,
                 thumbnail_path=thumb_file, privacy=args.privacy, is_short=(mode == "short"),
+                publish_at_iso=publish_at_iso,
             )
 
         # Persist rotation memory only on success
@@ -229,10 +254,17 @@ def main() -> None:
         dur_min = float(report.get("total_duration_sec") or 0) / 60.0
         elapsed_min = (time.time() - t0) / 60.0
         if yt_url:
+            if publish_at_iso:
+                vet_lbl = "1:00 PM VET" if mode == "short" else "5:00 PM VET"
+                header = f"🕵️ <b>THE CLAY DOSSIER — {'SHORT' if mode == 'short' else 'DOCUMENTAL'} PROGRAMADO</b>"
+                sched_line = f"\n📅 <b>Estreno programado:</b> {vet_lbl} ({publish_at_iso})"
+            else:
+                header = f"🕵️ <b>THE CLAY DOSSIER — {'SHORT' if mode == 'short' else 'DOCUMENTAL'} PUBLICADO</b>"
+                sched_line = ""
             _send_telegram(
-                f"🕵️ <b>THE CLAY DOSSIER — {'SHORT' if mode == 'short' else 'DOCUMENTAL'} PUBLICADO</b>\n"
+                f"{header}\n"
                 f"📁 <b>Caso #{case_num:03d}:</b> {html.escape(case_title)}\n"
-                f"⏱ <b>Duración:</b> {dur_min:.2f} min · <b>Render:</b> {elapsed_min:.1f} min\n"
+                f"⏱ <b>Duración:</b> {dur_min:.2f} min · <b>Render:</b> {elapsed_min:.1f} min{sched_line}\n"
                 f"📺 <a href=\"{yt_url}\">Ver en YouTube</a>"
             )
         elif args.upload_youtube:
