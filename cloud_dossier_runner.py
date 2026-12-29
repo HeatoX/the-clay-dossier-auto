@@ -17,6 +17,7 @@ import time
 import unicodedata
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from urllib.parse import quote_plus
 
 import requests
 
@@ -90,6 +91,27 @@ def _compute_publish_at_iso(mode: str, now_utc: Optional[datetime.datetime] = No
     if target >= now + datetime.timedelta(minutes=15):
         return target.strftime("%Y-%m-%dT%H:%M:%SZ")
     return None
+
+
+def _append_ebay_affiliate(desc: str, case_title: str) -> str:
+    """Appends dynamic eBay Partner Network (EPN) search link & FTC disclosure (idempotent)."""
+    if "campid=5338932253" in (desc or ""):
+        return desc
+    clean_q = re.sub(r"[^A-Za-z0-9\s\-]", " ", case_title or "")
+    clean_q = re.sub(r"\s+", " ", clean_q).strip()[:65]
+    q = f"{clean_q} book".strip()
+    url = (
+        f"https://www.ebay.com/sch/i.html?_nkw={quote_plus(q)}"
+        "&mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5338932253"
+        "&customid=clay-dossier&toolid=10001&mkevt=1"
+    )
+    block = (
+        "📚 Explore books & historical collectibles on this case (eBay):\n"
+        f"👉 {url}\n\n"
+        "Disclosure: When you click on links to eBay in this description and make a purchase, "
+        "this channel may earn a commission through the eBay Partner Network (at no extra cost to you)."
+    )
+    return ((desc or "").strip() + "\n\n" + block).strip()
 
 
 def _upload_to_youtube(
@@ -225,6 +247,8 @@ def main() -> None:
                 "#TrueStories #Documentary #StopMotion #Claymation #TheClayDossier"
             )
             tags = list(story.get("tags") or []) + ["The Clay Dossier", "Documentary", "True Stories", "Stop Motion", "Claymation", pillar]
+
+        yt_desc = _append_ebay_affiliate(yt_desc, case_title)
 
         yt_url = ""
         publish_at_iso: Optional[str] = None
