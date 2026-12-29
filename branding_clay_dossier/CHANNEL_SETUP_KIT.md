@@ -57,8 +57,7 @@ the clay dossier, true stories, real escapes, escape from alcatraz, unsolved mys
 
 ## 6. Zero-Collision Weekly Schedule (`$0` GitHub Actions + `cron-job.org`)
 - **Timezone:** `America/Caracas` (UTC-4)
-- **Run Time:** **`03:00 AM`** (isolated from *ZukuBum Kids*, *Malecón*, *Beso de Litio*, and *Neon Velocity*!)
 - **Cadence:**
-  - **4 Shorts / week:** Mon, Wed, Fri, Sat (`03:00 AM`) — *60s True Case Files*
-  - **1 Long Film / week (`8–12 min`, mid-roll eligible):** Sun (`03:00 AM`) — *Full Case File Documentary in Raw Clay*
-- **Production speed:** **~6–8 min per Short**, **~18–25 min per Long** (fully automatic overnight on GitHub Actions, 0 PC usage).
+  - **1 Short daily:** Every day at **`03:00 AM`** (`07:00 UTC`) — *60–75s True Case Files* (isolated from *ZukuBum Kids*, *Malecón*, *Beso de Litio*, and *Neon Velocity*!)
+  - **2 Long Films / week (`8–12 min`, mid-roll eligible):** Wednesday & Sunday at **`07:00 AM`** (`11:00 UTC`, 4h gap after the Short so ZeroGPU & `state.json` never collide) — *Full Case File Documentaries in Raw Clay*
+- **Production speed:** **~6–8 min per Short**, **~18–25 min per Long** (fully automatic on GitHub Actions, 0 PC usage).
