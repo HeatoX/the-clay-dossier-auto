@@ -1,0 +1,101 @@
+name: The Clay Dossier — Piloto Automático ($0)
+
+on:
+  schedule:
+    # Shorts: Mon, Wed, Fri, Sat at 07:00 UTC (03:00 AM America/Caracas — zero overlap!)
+    - cron: "0 7 * * 1,3,5,6"
+    # Long Documentary (8-10 min): Sunday at 07:00 UTC (03:00 AM America/Caracas)
+    - cron: "0 7 * * 0"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "short (60s 9:16 True Case) o long (8-10 min 16:9 Documentary)"
+        required: false
+        default: "short"
+      title:
+        description: "Caso real específico opcional (dejar vacío para rotación automática)"
+        required: false
+        default: ""
+      privacy:
+        description: "Visibilidad en YouTube"
+        required: false
+        default: "public"
+      upload_youtube:
+        description: "Subir automáticamente a @TheClayDossier"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  produce-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg and DejaVu fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: pip install -q -r requirements.txt
+
+      - name: Restore YouTube OAuth and HF ZeroGPU tokens
+        env:
+          YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
+          HF_TOKENS_B64: ${{ secrets.HF_TOKENS_B64 }}
+        run: |
+          mkdir -p brain
+          if [ -n "$YOUTUBE_TOKEN_B64" ]; then
+            echo "$YOUTUBE_TOKEN_B64" | base64 -d > brain/youtube_token.json
+          fi
+          if [ -n "$HF_TOKENS_B64" ]; then
+            echo "$HF_TOKENS_B64" | base64 -d > brain/hf_tokens.json
+          fi
+
+      - name: Produce and publish The Clay Dossier case file
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          YOUTUBE_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ github.event.inputs.mode }}
+          INPUT_TITLE: ${{ github.event.inputs.title }}
+          INPUT_UPLOAD: ${{ github.event.inputs.upload_youtube }}
+        run: |
+          if [ "$EVENT_SCHEDULE" = "0 7 * * 0" ]; then
+            MODE="long"
+          elif [ -n "$INPUT_MODE" ]; then
+            MODE="$INPUT_MODE"
+          else
+            MODE="short"
+          fi
+          EXTRA=""
+          if [ "${INPUT_UPLOAD:-true}" = "true" ]; then
+            EXTRA="--upload-youtube"
+          fi
+          if [ -n "$INPUT_TITLE" ]; then
+            python cloud_dossier_runner.py --mode "$MODE" --title "$INPUT_TITLE" --privacy "$YOUTUBE_PRIVACY" $EXTRA
+          else
+            python cloud_dossier_runner.py --mode "$MODE" --privacy "$YOUTUBE_PRIVACY" $EXTRA
+          fi
+
+      - name: Persist case rotation state
+        run: |
+          git config user.name "the-clay-dossier-bot"
+          git config user.email "bot@the-clay-dossier.auto"
+          git add brain/state.json || true
+          git diff --staged --quiet || (git commit -m "chore: update The Clay Dossier state" && git pull --rebase --autostash origin main && git push)

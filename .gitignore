@@ -1,0 +1,15 @@
+output/
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+hf_tokens.json
+brain/hf_tokens.json
+brain/youtube_token.json
+*token*.json
+*secret*.json
+.env
+__pycache__/
+*.pyc
+branding_clay_dossier/_banner_bg.jpg
