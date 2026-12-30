@@ -1,0 +1,21 @@
+{
+  "case_counter": 1,
+  "used_cases": [
+    "Escape From Alcatraz (1962)"
+  ],
+  "last_pillar_idx": 0,
+  "published_urls": {
+    "Escape From Alcatraz (1962)": "https://youtube.com/shorts/5GQPgcignvw"
+  },
+  "history": [
+    {
+      "date": "2026-12-30T07:07:43",
+      "case_num": 1,
+      "mode": "short",
+      "pillar": "escapes",
+      "title": "Escape From Alcatraz (1962)",
+      "duration_sec": 74.55,
+      "youtube": "https://youtube.com/shorts/5GQPgcignvw"
+    }
+  ]
+}
