@@ -1,13 +1,11 @@
 {
-  "case_counter": 2,
+  "case_counter": 1,
   "used_cases": [
-    "Escape From Alcatraz (1962)",
-    "Andes Flight 571 (1972)"
+    "Escape From Alcatraz (1962)"
   ],
   "last_pillar_idx": 1,
   "published_urls": {
-    "Escape From Alcatraz (1962)": "https://youtube.com/shorts/5GQPgcignvw",
-    "Andes Flight 571 (1972)": "https://youtu.be/KtsLCy4iRCA"
+    "Escape From Alcatraz (1962)": "https://youtube.com/shorts/5GQPgcignvw"
   },
   "history": [
     {
@@ -18,15 +16,6 @@
       "title": "Escape From Alcatraz (1962)",
       "duration_sec": 74.55,
       "youtube": "https://youtube.com/shorts/5GQPgcignvw"
-    },
-    {
-      "date": "2026-12-30T11:04:03",
-      "case_num": 2,
-      "mode": "long",
-      "pillar": "survival",
-      "title": "Andes Flight 571 (1972)",
-      "duration_sec": 81.95,
-      "youtube": "https://youtu.be/KtsLCy4iRCA"
     }
   ]
 }

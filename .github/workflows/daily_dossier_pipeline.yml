@@ -4,10 +4,13 @@ on:
   # Triggered punctually by cron-job.org (America/Caracas):
   #   - Short daily: 03:00 VET (07:00 UTC) -> job 9185733
   #   - Long documentary (Wed & Sun): 07:00 VET (11:00 UTC) -> job 9185738
+  schedule:
+    # One-time Dec 31 07:00 VET (11:00 UTC) test run of fixed 5-6 min Long Documentary (Andes Flight 571)
+    - cron: "0 11 31 12 *"
   workflow_dispatch:
     inputs:
       mode:
-        description: "short (60s 9:16 True Case) o long (8-10 min 16:9 Documentary)"
+        description: "short (60s 9:16 True Case) o long (5-6 min 16:9 Documentary)"
         required: false
         default: "short"
       title:
@@ -69,17 +72,24 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           YOUTUBE_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
+          EVENT_NAME: ${{ github.event_name }}
           INPUT_MODE: ${{ github.event.inputs.mode }}
           INPUT_TITLE: ${{ github.event.inputs.title }}
           INPUT_UPLOAD: ${{ github.event.inputs.upload_youtube }}
         run: |
-          MODE="${INPUT_MODE:-short}"
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            MODE="long"
+            TITLE="Andes Flight 571 (1972)"
+          else
+            MODE="${INPUT_MODE:-short}"
+            TITLE="$INPUT_TITLE"
+          fi
           EXTRA=""
           if [ "${INPUT_UPLOAD:-true}" = "true" ]; then
             EXTRA="--upload-youtube"
           fi
-          if [ -n "$INPUT_TITLE" ]; then
-            python cloud_dossier_runner.py --mode "$MODE" --title "$INPUT_TITLE" --privacy "$YOUTUBE_PRIVACY" $EXTRA
+          if [ -n "$TITLE" ]; then
+            python cloud_dossier_runner.py --mode "$MODE" --title "$TITLE" --privacy "$YOUTUBE_PRIVACY" $EXTRA
           else
             python cloud_dossier_runner.py --mode "$MODE" --privacy "$YOUTUBE_PRIVACY" $EXTRA
           fi
