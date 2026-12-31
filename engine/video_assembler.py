@@ -29,6 +29,24 @@ def _get_font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default()
 
 
+def _fit_font(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    max_width: int,
+    start_size: int,
+    min_size: int = 28,
+    bold: bool = True,
+) -> ImageFont.FreeTypeFont:
+    sz = start_size
+    while sz >= min_size:
+        f = _get_font(sz, bold=bold)
+        bb = draw.textbbox((0, 0), text, font=f)
+        if (bb[2] - bb[0]) <= max_width:
+            return f
+        sz -= 2
+    return _get_font(min_size, bold=bold)
+
+
 def _split_caption_chunks(text: str, max_words: int = 5) -> List[str]:
     words = (text or "").strip().split()
     chunks: List[str] = []
@@ -133,15 +151,15 @@ def _render_card_png(
         d = ImageDraw.Draw(im)
         # Subtle frosted pill at upper-safe area for crisp contrast over ANY light background
         f_k = _get_font(26, bold=True)
-        f_t = _get_font(74 if len(title) <= 16 else 58, bold=True)
-        tw_box = d.textbbox((0, 0), title.upper(), font=f_t)
+        t_txt = title.upper()
+        f_t = _fit_font(d, t_txt, width - 140, 74 if len(title) <= 16 else 58, min_size=30, bold=True)
+        tw_box = d.textbbox((0, 0), t_txt, font=f_t)
         kw_box = d.textbbox((0, 0), kicker.upper(), font=f_k)
         pw = min(width - 90, max(tw_box[2] - tw_box[0], kw_box[2] - kw_box[0]) + 100)
         ph = 170
         x0 = (width - pw) // 2
         y0 = 165
         d.rounded_rectangle([x0, y0, x0 + pw, y0 + ph], radius=28, fill=(14, 11, 10, 178), outline=(235, 198, 130, 165), width=2)
-        t_txt = title.upper()
         tb = d.textbbox((0, 0), t_txt, font=f_t)
         d.text(((width - (tb[2] - tb[0])) // 2, y0 + 26), t_txt, font=f_t, fill=(252, 245, 228, 255))
         k_txt = kicker.upper()
@@ -160,14 +178,14 @@ def _render_card_png(
     cy = height // 2
     f_k = _get_font(28 if width > height else 30, bold=True)
     title_sz = 54 if len(title) > 26 else (60 if len(title) > 18 else 68)
-    f_t = _get_font(title_sz if width > height else min(64, title_sz + 4), bold=True)
+    tt = title.upper()
+    f_t = _fit_font(d, tt, width - 140, title_sz if width > height else min(64, title_sz + 4), min_size=28, bold=True)
     f_f = _get_font(24 if width > height else 26, bold=False)
 
     if kicker:
         kt = kicker.upper()
         kb = d.textbbox((0, 0), kt, font=f_k)
         d.text(((width - (kb[2] - kb[0])) // 2, cy - 108), kt, font=f_k, fill=(230, 190, 118))
-    tt = title.upper()
     tb = d.textbbox((0, 0), tt, font=f_t)
     d.text(((width - (tb[2] - tb[0])) // 2, cy - 38), tt, font=f_t, fill=(250, 244, 232))
     # Subtle rule line
@@ -216,14 +234,14 @@ def generate_thumbnail_16_9(hero_jpg: Path, title: str, out_jpg: Path) -> Path:
 
     # Top warm gold badge
     f_b = _get_font(24, bold=True)
-    b_txt = "CARDBOARD COSMOS  •  STOP MOTION"
+    b_txt = "THE CLAY DOSSIER  •  TRUE CASE"
     bb = d.textbbox((0, 0), b_txt, font=f_b)
     d.rounded_rectangle([42, 34, 42 + (bb[2] - bb[0]) + 40, 82], radius=12, fill=(224, 174, 82))
     d.text((62, 43), b_txt, font=f_b, fill=(22, 16, 12))
 
-    # Crisp headline
-    f_t = _get_font(62 if len(title) <= 28 else 52, bold=True)
+    # Crisp headline (auto-fit width)
     t_txt = title.upper()
+    f_t = _fit_font(d, t_txt, 1180, 62 if len(title) <= 28 else 52, min_size=28, bold=True)
     tb = d.textbbox((0, 0), t_txt, font=f_t)
     tx = max(44, (1280 - (tb[2] - tb[0])) // 2)
     ty = 588
@@ -252,9 +270,9 @@ def assemble_short(
     # End card clip
     end_png = _render_card_png(
         work / "end_short.png", w, h,
-        kicker="CARDBOARD COSMOS",
+        kicker=story.get("end_kicker", "THE CLAY DOSSIER"),
         title=story["title"],
-        footer="HANDMADE 12 FPS STOP-MOTION",
+        footer=story.get("end_footer", "TRUE CASES  •  12 FPS STOP MOTION"),
     )
     end_clip = _render_card_clip(end_png, work / "end_short.mp4", end_card_dur, w, h)
 
@@ -270,7 +288,7 @@ def assemble_short(
     # Legible opening title overlay pill (0.2s - 3.2s)
     title_png = _render_card_png(
         work / "title_ov.png", w, h,
-        kicker=story.get("subtitle", "CARDBOARD COSMOS • 12 FPS"),
+        kicker=story.get("subtitle", "THE CLAY DOSSIER • 12 FPS"),
         title=story["title"],
         transparent_overlay=True,
     )
@@ -323,14 +341,15 @@ def assemble_long(
     # Intro title card
     intro_png = _render_card_png(
         work / "intro_card.png", w, h,
-        kicker="CARDBOARD COSMOS PRESENTS",
+        kicker="THE CLAY DOSSIER PRESENTS",
         title=story["title"],
-        footer=story.get("subtitle", "THREE HANDMADE STOP-MOTION PARABLES"),
+        footer=story.get("subtitle", "TRUE DOCUMENTED CASE FILE  •  12 FPS"),
     )
     ordered_clips.append(_render_card_clip(intro_png, work / "intro_card.mp4", intro_dur, w, h))
 
     # Interleave chapters & scene clips
     last_chap: Optional[int] = None
+    chap_cards_inserted = 0
     for entry, clip in zip(timeline, scene_clips):
         ch_idx = entry.get("chapter")
         if ch_idx is not None and last_chap is not None and ch_idx != last_chap:
@@ -339,18 +358,19 @@ def assemble_long(
                 work / f"chapter_{ch_idx}.png", w, h,
                 kicker=f"CHAPTER {ch['num']}",
                 title=ch["title"],
-                footer="CARDBOARD COSMOS",
+                footer="THE CLAY DOSSIER",
             )
             ordered_clips.append(_render_card_clip(cp_png, work / f"chapter_{ch_idx}.mp4", chap_dur, w, h))
+            chap_cards_inserted += 1
         last_chap = ch_idx
         ordered_clips.append(clip)
 
     # End card (clean room for YouTube End-Screen cards)
     end_png = _render_card_png(
         work / "end_card.png", w, h,
-        kicker="THANK YOU FOR LISTENING",
-        title="CARDBOARD COSMOS",
-        footer="NEW STOP-MOTION PARABLES EVERY WEEK",
+        kicker=story.get("end_kicker", "CASE FILE CLOSED"),
+        title=story.get("end_title", "THE CLAY DOSSIER"),
+        footer=story.get("end_footer", "NEW TRUE CASES EVERY WEEK  •  SUBSCRIBE"),
     )
     ordered_clips.append(_render_card_clip(end_png, work / "end_card.mp4", end_dur, w, h))
 
@@ -365,7 +385,7 @@ def assemble_long(
     srt_path = write_srt(timeline, out_dir / "subtitles.srt")
     thumb_path = generate_thumbnail_16_9(hero_keyframe, story["title"], out_dir / "thumbnail_16_9.jpg")
 
-    total_dur = intro_dur + sum(float(e["duration"]) for e in timeline) + (max(0, len(chapters) - 1) * chap_dur) + end_dur
+    total_dur = intro_dur + sum(float(e["duration"]) for e in timeline) + (chap_cards_inserted * chap_dur) + end_dur
     final_mp4 = out_dir / "long_16_9.mp4"
     subprocess.run(
         [
