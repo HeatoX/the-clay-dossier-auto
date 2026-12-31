@@ -4,9 +4,6 @@ on:
   # Triggered punctually by cron-job.org (America/Caracas):
   #   - Short daily: 03:00 VET (07:00 UTC) -> job 9185733
   #   - Long documentary (Wed & Sun): 07:00 VET (11:00 UTC) -> job 9185738
-  schedule:
-    # One-time Dec 31 07:00 VET (11:00 UTC) test run of fixed 5-6 min Long Documentary (Andes Flight 571)
-    - cron: "0 11 31 12 *"
   workflow_dispatch:
     inputs:
       mode:
@@ -72,17 +69,17 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           YOUTUBE_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
-          EVENT_NAME: ${{ github.event_name }}
           INPUT_MODE: ${{ github.event.inputs.mode }}
           INPUT_TITLE: ${{ github.event.inputs.title }}
           INPUT_UPLOAD: ${{ github.event.inputs.upload_youtube }}
         run: |
-          if [ "$EVENT_NAME" = "schedule" ]; then
+          TODAY_UTC="$(date -u +%Y-%m-%d)"
+          MODE="${INPUT_MODE:-short}"
+          TITLE="$INPUT_TITLE"
+          # One-time Jan 1, 2027 03:00 AM VET run: produce the fixed 5-6 min Long Documentary (Andes Flight 571)
+          if [ "$TODAY_UTC" = "2027-01-01" ] && [ "$MODE" = "short" ] && [ -z "$TITLE" ]; then
             MODE="long"
             TITLE="Andes Flight 571 (1972)"
-          else
-            MODE="${INPUT_MODE:-short}"
-            TITLE="$INPUT_TITLE"
           fi
           EXTRA=""
           if [ "${INPUT_UPLOAD:-true}" = "true" ]; then
