@@ -1,15 +1,17 @@
 {
-  "case_counter": 3,
+  "case_counter": 4,
   "used_cases": [
     "Escape From Alcatraz (1962)",
     "D.B. Cooper — The Vanishing Skyjacker (1971)",
-    "Andes Flight 571 (1972)"
+    "Andes Flight 571 (1972)",
+    "The Flannan Isles Lighthouse Vanishing (1900)"
   ],
-  "last_pillar_idx": 2,
+  "last_pillar_idx": 3,
   "published_urls": {
     "Escape From Alcatraz (1962)": "https://youtube.com/shorts/5GQPgcignvw",
     "D.B. Cooper — The Vanishing Skyjacker (1971)": "https://youtube.com/shorts/tYj_vxzQSBk",
-    "Andes Flight 571 (1972)": "https://youtu.be/yY2mSlL3dnM"
+    "Andes Flight 571 (1972)": "https://youtu.be/yY2mSlL3dnM",
+    "The Flannan Isles Lighthouse Vanishing (1900)": "https://youtube.com/shorts/JipSeUEM-Ak"
   },
   "history": [
     {
@@ -38,6 +40,15 @@
       "title": "Andes Flight 571 (1972)",
       "duration_sec": 345.39,
       "youtube": "https://youtu.be/yY2mSlL3dnM"
+    },
+    {
+      "date": "2027-01-02T07:24:23",
+      "case_num": 4,
+      "mode": "short",
+      "pillar": "mysteries",
+      "title": "The Flannan Isles Lighthouse Vanishing (1900)",
+      "duration_sec": 71.09,
+      "youtube": "https://youtube.com/shorts/JipSeUEM-Ak"
     }
   ]
 }
